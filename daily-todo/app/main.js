@@ -1,7 +1,7 @@
 'use strict';
 // 업무 체크리스트 - Electron 메인 프로세스
 // 네트워크 통신 없음. 데이터는 로컬 JSON 파일에만 저장한다.
-const { app, BrowserWindow, ipcMain, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, screen } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
@@ -69,16 +69,40 @@ function saveData(data) {
   return true;
 }
 
+// 창 위치·크기·항상 위 상태 기억 (data/window.json)
+function loadWinState() {
+  try { return JSON.parse(fs.readFileSync(path.join(dataDir, 'window.json'), 'utf8')); } catch (_) { return {}; }
+}
+function saveWinState(win) {
+  try {
+    const st = { bounds: win.getNormalBounds(), alwaysOnTop: win.isAlwaysOnTop() };
+    fs.writeFileSync(path.join(dataDir, 'window.json'), JSON.stringify(st));
+  } catch (_) { /* 무시 */ }
+}
+function visibleBounds(b) {
+  // 모니터 구성이 바뀌어 화면 밖에 놓이는 경우 기본 위치로
+  if (!b || typeof b.x !== 'number') return null;
+  const ok = screen.getAllDisplays().some((d) => {
+    const a = d.workArea;
+    return b.x + 60 > a.x && b.x < a.x + a.width - 60 && b.y >= a.y - 10 && b.y < a.y + a.height - 40;
+  });
+  return ok ? b : null;
+}
+
 function createWindow() {
+  const st = loadWinState();
+  const b = visibleBounds(st.bounds);
   const win = new BrowserWindow({
-    width: 980,
-    height: 860,
-    minWidth: 560,
-    minHeight: 500,
+    width: b ? b.width : 380,
+    height: b ? b.height : 760,
+    ...(b ? { x: b.x, y: b.y } : {}),
+    minWidth: 300,
+    minHeight: 360,
+    frame: false,
+    alwaysOnTop: !!st.alwaysOnTop,
     title: '업무 체크리스트',
-    backgroundColor: '#f6f7f9',
+    backgroundColor: '#FFF5A5',
     icon: path.join(__dirname, 'icon.png'),
-    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -99,7 +123,9 @@ function createWindow() {
       e.preventDefault();
     }
   });
+  win.on('close', () => saveWinState(win));
   win.loadFile(path.join(__dirname, 'index.html'));
+  return win;
 }
 
 if (!app.requestSingleInstanceLock()) {
@@ -121,7 +147,11 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('data:path', () => dataPath);
     ipcMain.handle('data:openFolder', () => shell.openPath(dataDir));
 
-    createWindow();
+    const win = createWindow();
+    ipcMain.handle('win:minimize', () => win.minimize());
+    ipcMain.handle('win:close', () => win.close());
+    ipcMain.handle('win:isPinned', () => win.isAlwaysOnTop());
+    ipcMain.handle('win:togglePin', () => { win.setAlwaysOnTop(!win.isAlwaysOnTop()); saveWinState(win); return win.isAlwaysOnTop(); });
   });
 
   app.on('window-all-closed', () => app.quit());

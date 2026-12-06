@@ -6,4 +6,8 @@ contextBridge.exposeInMainWorld('store', {
   save: (data) => ipcRenderer.invoke('data:save', data),
   path: () => ipcRenderer.invoke('data:path'),
   openFolder: () => ipcRenderer.invoke('data:openFolder'),
+  minimize: () => ipcRenderer.invoke('win:minimize'),
+  close: () => ipcRenderer.invoke('win:close'),
+  isPinned: () => ipcRenderer.invoke('win:isPinned'),
+  togglePin: () => ipcRenderer.invoke('win:togglePin'),
 });

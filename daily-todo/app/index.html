@@ -6,131 +6,157 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>업무 체크리스트</title>
 <style>
-  :root {
-    --bg: #f6f7f9; --panel: #ffffff; --line: #e3e6ea; --text: #1f2328; --sub: #6b7280;
-    --accent: #2f6fdf;
-    --carry: #b45309; --carry-bg: #fff7e6; --carry-line: #f59e0b;
-    --late: #c62828; --late-bg: #fdecec; --today: #d97706; --done: #9aa1a9;
-  }
+  /* ---- 포스트잇 테마 ---- */
+  body { --paper:#FFF5A5; --band:#F5E27A; --ink:#3b3520; --sub:#8b8058; --line:rgba(120,100,20,.16); --hover:rgba(120,100,20,.06); }
+  body[data-theme=pink] { --paper:#FFDDE6; --band:#F9C0CF; --ink:#4a2b34; --sub:#9a6b78; --line:rgba(140,60,80,.15); --hover:rgba(140,60,80,.06); }
+  body[data-theme=mint] { --paper:#D9F5E3; --band:#B5E6C6; --ink:#21402d; --sub:#5f8a6e; --line:rgba(40,110,70,.15); --hover:rgba(40,110,70,.06); }
+  body[data-theme=blue] { --paper:#DCEEFF; --band:#BBD9F6; --ink:#22384d; --sub:#5e7d99; --line:rgba(40,90,150,.15); --hover:rgba(40,90,150,.06); }
+  body[data-theme=white]{ --paper:#FBFBF8; --band:#EAEAE3; --ink:#2b2b2b; --sub:#86867c; --line:rgba(0,0,0,.09); --hover:rgba(0,0,0,.04); }
+  :root { --carry:#C76B00; --carry-bg:rgba(255,150,0,.13); --late:#C0392B; }
+
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body {
     font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", system-ui, sans-serif;
-    background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.45;
+    background: var(--paper); color: var(--ink); font-size: 13.5px; line-height: 1.45;
+    display: flex; flex-direction: column; overflow: hidden; transition: background .2s;
   }
-  button { font: inherit; cursor: pointer; }
+  button { font: inherit; cursor: pointer; color: inherit; }
   input, textarea { font: inherit; color: inherit; }
-
-  header {
-    position: sticky; top: 0; z-index: 5; background: var(--panel);
-    border-bottom: 1px solid var(--line); padding: 14px 24px 12px;
-  }
-  .datebar { display: flex; align-items: center; gap: 8px; }
-  .datebar h1 { font-size: 20px; margin: 0 6px; min-width: 210px; text-align: center; font-weight: 700; }
-  .datebar h1 small { display: block; font-size: 12px; font-weight: 400; color: var(--sub); }
-  .navbtn { border: 1px solid var(--line); background: #fff; border-radius: 6px; width: 32px; height: 32px; font-size: 15px; }
-  .navbtn:hover, .btn:hover { background: #f0f2f5; }
-  .btn { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 12px; }
   .spacer { flex: 1; }
-  .datepick { border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
 
-  .progress { margin-top: 10px; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--sub); }
-  .bar { flex: 1; height: 6px; background: #eceef1; border-radius: 3px; overflow: hidden; }
-  .bar > i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .25s; }
-  .notice { margin-top: 8px; font-size: 13px; color: var(--carry); background: var(--carry-bg);
-    border: 1px solid #fde3b0; border-radius: 6px; padding: 6px 10px; display: none; }
+  /* 접착띠 = 창 이동 손잡이 */
+  .band { flex: none; height: 30px; background: var(--band); display: flex; align-items: center; padding-left: 12px;
+    -webkit-app-region: drag; user-select: none; }
+  .appname { font-size: 12px; font-weight: 700; color: var(--sub); letter-spacing: .02em; }
+  .wbtn { -webkit-app-region: no-drag; border: 0; background: none; width: 34px; height: 30px; color: var(--sub);
+    display: flex; align-items: center; justify-content: center; }
+  .wbtn:hover { background: rgba(0,0,0,.07); color: var(--ink); }
+  .wbtn.close:hover { background: #d9463b; color: #fff; }
+  .wbtn.on { color: var(--ink); }
+  .wbtn.on svg { fill: currentColor; }
+  .wbtn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 
-  main { max-width: 900px; margin: 0 auto; padding: 18px 24px 80px; }
-  .list { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  header { flex: none; padding: 14px 18px 8px; position: relative; }
+  .datebar { display: flex; align-items: center; gap: 4px; }
+  .nav { border: 0; background: none; font-size: 20px; line-height: 1; width: 26px; height: 28px; border-radius: 6px; color: var(--sub); }
+  .nav:hover { background: var(--hover); color: var(--ink); }
+  .date { flex: 1; text-align: center; cursor: pointer; border-radius: 6px; padding: 2px 0; }
+  .date:hover { background: var(--hover); }
+  .date b { font-size: 19px; letter-spacing: -.02em; }
+  .date span { font-size: 13px; color: var(--sub); margin-left: 4px; }
+  .hiddenpick { position: absolute; left: 50%; top: 40px; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; }
+  .sub { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 12px; color: var(--sub); margin-top: 2px; }
+  .link { border: 0; background: none; padding: 0; color: var(--sub); text-decoration: underline; text-underline-offset: 2px; font-size: 12px; }
+  .link:hover { color: var(--ink); }
+  .bar { height: 3px; background: var(--line); border-radius: 2px; margin: 10px 0 0; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--ink); opacity: .55; transition: width .25s; }
+  .notice { display: none; margin-top: 8px; font-size: 12px; color: var(--carry); }
 
-  .task { border-bottom: 1px solid #f0f1f3; position: relative; }
-  .row { display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 6px; min-height: 40px; }
-  .row:hover { background: #fafbfc; }
-  .handle { width: 18px; flex: none; text-align: center; color: #c3c8cf; cursor: grab; user-select: none; font-size: 13px; letter-spacing: -2px; }
-  .row:hover .handle { color: #8a919b; }
+  main { flex: 1; overflow-y: auto; padding: 2px 0 16px; }
+  main::-webkit-scrollbar { width: 8px; }
+  main::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+
+  .task { position: relative; border-bottom: 1px solid var(--line); }
+  .row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 14px 8px 4px; }
+  .row:hover { background: var(--hover); }
+  .handle { flex: none; width: 14px; margin-top: 2px; text-align: center; color: transparent; cursor: grab; user-select: none; font-size: 12px; }
+  .row:hover .handle { color: var(--sub); }
   .handle.off { visibility: hidden; }
-  .row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); flex: none; cursor: pointer; }
-  .title { flex: 1; cursor: text; word-break: break-all; }
-  .title-edit { flex: 1; border: 1px solid var(--accent); border-radius: 4px; padding: 3px 6px; outline: none; }
-  .badges { display: flex; gap: 4px; flex: none; align-items: center; }
-  .badge { font-size: 11.5px; padding: 1px 7px; border-radius: 10px; white-space: nowrap; border: 1px solid transparent; }
-  .b-carry { background: var(--carry-bg); color: var(--carry); border-color: #fcd9a0; font-weight: 700; }
-  .b-late { background: var(--late-bg); color: var(--late); font-weight: 700; }
-  .b-today { background: #fff4e0; color: var(--today); font-weight: 700; }
-  .b-due, .b-moved { background: #f1f3f5; color: var(--sub); }
-  .b-memo { color: var(--sub); }
-  .rtools { display: flex; gap: 2px; opacity: 0; flex: none; }
-  .row:hover .rtools, .task.open .rtools { opacity: 1; }
-  .icon { border: 0; background: none; color: var(--sub); border-radius: 4px; padding: 2px 6px; font-size: 13px; }
-  .icon:hover { background: #eceef1; color: var(--text); }
+  .chk { appearance: none; -webkit-appearance: none; flex: none; width: 16px; height: 16px; margin: 2px 0 0;
+    border: 1.6px solid var(--ink); border-radius: 3px; opacity: .55; cursor: pointer; position: relative; background: transparent; }
+  .chk:hover { opacity: .9; }
+  .chk:checked { opacity: .45; background: var(--ink); }
+  .chk:checked::after { content: ''; position: absolute; left: 4px; top: 0px; width: 4px; height: 9px;
+    border: solid var(--paper); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .chk:disabled { cursor: not-allowed; opacity: .25; }
+  .holdmark { flex: none; width: 16px; text-align: center; color: var(--sub); font-size: 11px; margin-top: 1px; }
+  .body { flex: 1; min-width: 0; }
+  .title { cursor: text; word-break: keep-all; overflow-wrap: anywhere; }
+  .title-edit { width: 100%; border: 0; border-bottom: 1.5px solid var(--ink); background: transparent; outline: none; padding: 0 0 1px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 11.5px; color: var(--sub); margin-top: 1px; }
+  .m-carry { color: var(--carry); font-weight: 700; }
+  .m-late { color: var(--late); font-weight: 700; }
+  .m-today { color: var(--carry); font-weight: 700; }
 
-  .task.carried:not(.done) { background: var(--carry-bg); box-shadow: inset 4px 0 0 var(--carry-line); }
-  .task.carried:not(.done) .row:hover { background: #fff1d6; }
+  .rtools { position: absolute; right: 6px; top: 5px; display: none; gap: 1px; background: var(--paper);
+    border-radius: 6px; box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(0,0,0,.08); padding: 2px; }
+  .row:hover .rtools, .task.open .rtools, .task.held .rtools { display: flex; }
+  .task.held .rtools { box-shadow: none; background: transparent; position: static; margin-left: 4px; }
+  .icon { border: 0; background: none; color: var(--sub); border-radius: 4px; padding: 1px 6px; font-size: 12px; }
+  .icon:hover { background: var(--hover); color: var(--ink); }
+  .icon.resume { color: var(--ink); font-weight: 700; }
+
+  .task.carried:not(.done) { background: var(--carry-bg); }
+  .task.carried:not(.done)::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--carry); }
   .task.carried:not(.done) .title { font-weight: 700; }
   .task.overdue:not(.done) .title { color: var(--late); }
-  .task.done .title { text-decoration: line-through; color: var(--done); }
-  .task.done .badge { opacity: .6; }
-  .task.moved .title { color: var(--done); }
-  .task.moved input[type=checkbox] { cursor: not-allowed; }
-  .task.dragging { opacity: .4; }
-  .task.held .title { color: var(--sub); }
-  .held-head { cursor: pointer; user-select: none; border-top: 1px solid var(--line); }
-  .held-head:hover { color: var(--text); }
-  .icon.resume { color: var(--accent); font-weight: 700; }
-  .task.held .rtools { opacity: 1; }
-  .task.drop-before::before, .task.drop-after::after {
-    content: ''; position: absolute; left: 0; right: 0; height: 3px; background: var(--accent); z-index: 2;
-  }
-  .task.drop-before::before { top: -2px; }
-  .task.drop-after::after { bottom: -2px; }
-  .divider { padding: 6px 14px 4px 46px; font-size: 12px; color: var(--sub); background: #fafbfc; border-bottom: 1px solid #f0f1f3; }
+  .task.done .title { text-decoration: line-through; color: var(--sub); opacity: .75; }
+  .task.done .meta { opacity: .6; }
+  .task.moved .title, .task.held .title { color: var(--sub); }
+  .task.dragging { opacity: .35; }
+  .task.drop-before { box-shadow: inset 0 2px 0 var(--ink); }
+  .task.drop-after { box-shadow: inset 0 -2px 0 var(--ink); }
 
-  .detail { display: none; padding: 4px 14px 12px 64px; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
+  .divider { padding: 14px 18px 4px; font-size: 11.5px; color: var(--sub); font-weight: 700; letter-spacing: .03em;
+    border-bottom: 1px solid var(--line); }
+  .held-head { cursor: pointer; user-select: none; }
+  .held-head:hover { color: var(--ink); }
+
+  .detail { display: none; padding: 2px 14px 12px 42px; flex-direction: column; gap: 8px; }
   .task.open .detail { display: flex; }
-  .detail label { font-size: 12px; color: var(--sub); display: flex; flex-direction: column; gap: 3px; }
-  .detail input[type=date] { border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; background: #fff; }
-  .detail textarea { width: 100%; min-height: 64px; resize: vertical; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
-  .detail .memo-wrap { flex-basis: 100%; }
-  .detail .meta { font-size: 12px; color: var(--sub); align-self: flex-end; }
+  .drow { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--sub); flex-wrap: wrap; }
+  .detail input[type=date] { border: 1px solid var(--line); border-radius: 5px; padding: 2px 4px; background: rgba(255,255,255,.5); }
+  .detail textarea { width: 100%; min-height: 60px; resize: vertical; border: 1px solid var(--line); border-radius: 6px;
+    padding: 6px 8px; background: rgba(255,255,255,.45); outline: none; }
+  .detail textarea:focus { border-color: var(--sub); }
 
-  .addrow { display: flex; align-items: center; gap: 8px; padding: 6px 14px 8px 6px; }
-  .addrow .plus { width: 44px; text-align: center; color: var(--sub); flex: none; }
-  .addrow input { flex: 1; border: 0; outline: none; padding: 6px 0; background: transparent; }
-  .addrow input::placeholder { color: #a5abb3; }
-  .empty { padding: 14px 14px 4px 46px; color: #a5abb3; font-size: 13px; }
+  .addrow { display: flex; align-items: center; gap: 8px; padding: 9px 14px 9px 26px; border-bottom: 1px solid var(--line); }
+  .addrow .plus { width: 16px; text-align: center; color: var(--sub); flex: none; font-size: 15px; }
+  .addrow input { flex: 1; border: 0; outline: none; background: transparent; padding: 0; }
+  .addrow input::placeholder { color: var(--sub); opacity: .7; }
+  .empty { padding: 18px 18px 6px; color: var(--sub); font-size: 12.5px; }
 
-  footer {
-    position: fixed; bottom: 0; left: 0; right: 0; background: var(--panel); border-top: 1px solid var(--line);
-    padding: 7px 24px; display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--sub);
-  }
-  footer label { display: flex; gap: 5px; align-items: center; cursor: pointer; }
-  footer .path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50%; }
-  .toast { position: fixed; bottom: 46px; left: 50%; transform: translateX(-50%); background: #1f2328; color: #fff;
-    padding: 7px 14px; border-radius: 6px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  footer { flex: none; display: flex; align-items: center; gap: 10px; padding: 7px 14px; font-size: 12px; color: var(--sub);
+    border-top: 1px solid var(--line); }
+  footer label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  footer .chk { width: 13px; height: 13px; margin: 0; }
+  footer .chk:checked::after { left: 3px; top: -1px; width: 3px; height: 7px; }
+  .colors { display: flex; gap: 5px; }
+  .sw { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.18); padding: 0; }
+  .sw.on { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--sub); }
+  .toast { position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper);
+    padding: 6px 12px; border-radius: 6px; font-size: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90%; text-align: center; word-break: keep-all; }
   .toast.show { opacity: .92; }
 </style>
 </head>
 <body>
+<div class="band">
+  <span class="appname">업무 체크리스트</span>
+  <span class="spacer"></span>
+  <button class="wbtn" id="pinBtn" title="항상 위에 고정"><svg viewBox="0 0 16 16"><path d="M10.5 1.5l4 4-2 1-2.5 2.5.5 3-1.5 1.5-3-3-3.5 3.5-.5-.5L5.5 10l-3-3L4 5.5l3 .5L9.5 3.5z"/></svg></button>
+  <button class="wbtn" id="minBtn" title="최소화"><svg viewBox="0 0 16 16"><path d="M3.5 8.5h9"/></svg></button>
+  <button class="wbtn close" id="closeBtn" title="닫기"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+</div>
 <header>
   <div class="datebar">
-    <button class="navbtn" id="prevDay" title="이전 날 (Alt+←)">◀</button>
-    <h1 id="dateTitle"></h1>
-    <button class="navbtn" id="nextDay" title="다음 날 (Alt+→)">▶</button>
-    <button class="btn" id="goToday">오늘</button>
-    <input type="date" class="datepick" id="datePick" title="날짜 선택">
+    <button class="nav" id="prevDay" title="이전 날 (Alt+←)">‹</button>
+    <div class="date" id="dateTitle" title="클릭하여 날짜 선택"></div>
+    <button class="nav" id="nextDay" title="다음 날 (Alt+→)">›</button>
   </div>
-  <div class="progress"><span id="progText"></span><div class="bar"><i id="progBar"></i></div></div>
+  <div class="sub"><span id="progText"></span><button class="link" id="goToday">오늘로</button></div>
+  <input type="date" class="hiddenpick" id="datePick" tabindex="-1">
+  <div class="bar"><i id="progBar"></i></div>
   <div class="notice" id="notice"></div>
 </header>
 
-<main><div class="list" id="list"></div></main>
+<main id="list"></main>
 
 <footer>
-  <label><input type="checkbox" id="hideDone"> 완료 항목 숨기기</label>
-  <span>⋮⋮ 끌어서 순서 변경 · 업무 선택 후 Alt+↑/↓</span>
+  <label title="완료 항목 숨기기"><input type="checkbox" class="chk" id="hideDone">완료 숨김</label>
   <span class="spacer"></span>
-  <span class="path" id="dataPath"></span>
-  <button class="btn" id="openFolder" style="padding:2px 10px">데이터 폴더</button>
+  <span class="colors" id="colors"></span>
+  <button class="link" id="openFolder">데이터</button>
 </footer>
 <div class="toast" id="toast"></div>
 
@@ -280,57 +306,61 @@ function orderedTasks(day) {
 
 function badgesFor(t) {
   const out = [];
-  if (t.held) out.push(`<span class="badge b-moved">보류 ${fmtShort(t.held)}~</span>`);
-  if (t.carriedTo) out.push(`<span class="badge b-moved">→ ${fmtShort(t.carriedTo)} 이월됨</span>`);
+  if (t.held) out.push(`<span>${fmtShort(t.held)}부터 보류</span>`);
+  if (t.carriedTo) out.push(`<span>→ ${fmtShort(t.carriedTo)}로 이월됨</span>`);
   if (t.origin && t.origin < view && !t.carriedTo && !t.held) {
-    out.push(`<span class="badge b-carry" title="최초 등록: ${fmtLong(t.origin)}">이월 ${diffDays(t.origin, view)}일째</span>`);
+    out.push(`<span class="m-carry" title="최초 등록: ${fmtLong(t.origin)}">이월 ${diffDays(t.origin, view)}일째</span>`);
   }
   if (t.due) {
     const d = diffDays(view, t.due);
-    if (t.done || t.carriedTo || t.held) out.push(`<span class="badge b-due">마감 ${fmtShort(t.due)}</span>`);
-    else if (d < 0) out.push(`<span class="badge b-late">지연 ${-d}일 (${fmtShort(t.due)})</span>`);
-    else if (d === 0) out.push(`<span class="badge b-today">오늘 마감</span>`);
-    else out.push(`<span class="badge b-due">마감 ${fmtShort(t.due)} · D-${d}</span>`);
+    if (t.done || t.carriedTo || t.held) out.push(`<span>마감 ${fmtShort(t.due)}</span>`);
+    else if (d < 0) out.push(`<span class="m-late">마감 ${-d}일 지남 (${fmtShort(t.due)})</span>`);
+    else if (d === 0) out.push(`<span class="m-today">오늘 마감</span>`);
+    else out.push(`<span>마감 ${fmtShort(t.due)} · D-${d}</span>`);
   }
-  if (t.memo && t.memo.trim()) out.push(`<span class="badge b-memo" title="${esc(t.memo)}">📝</span>`);
+  if (t.memo && t.memo.trim()) out.push(`<span title="${esc(t.memo)}">✎ 메모</span>`);
   return out.join('');
 }
 
 function render() {
   const day = dayOf(view, false);
   const isToday = view === today;
-  $('#dateTitle').innerHTML = `${fmtLong(view)}<small>${isToday ? '오늘' : (view < today ? `${-diffDays(today, view)}일 전 기록` : `${diffDays(today, view)}일 후 (예정)`)}</small>`;
+  const vd = parseKey(view);
+  $('#dateTitle').innerHTML = `<b>${vd.getMonth() + 1}월 ${vd.getDate()}일</b><span>${WEEK[vd.getDay()]}요일</span>`;
+  const rel = isToday ? '오늘' : (view < today ? `${-diffDays(today, view)}일 전` : `${diffDays(today, view)}일 후`);
   $('#datePick').value = view;
-  $('#goToday').disabled = isToday;
+  $('#goToday').style.display = isToday ? 'none' : '';
+  document.body.dataset.theme = state.prefs.theme || 'yellow';
+  renderSwatches();
   $('#hideDone').checked = !!state.prefs.hideDone;
 
   const { active, moved, done } = orderedTasks(day);
   const total = active.length + done.length;
-  $('#progText').textContent = total ? `완료 ${done.length} / ${total}` : '등록된 업무 없음';
+  $('#progText').textContent = `${rel} · ` + (total ? `${done.length}/${total} 완료` : '업무 없음');
   $('#progBar').style.width = total ? `${Math.round((done.length / total) * 100)}%` : '0';
 
   const notice = $('#notice');
   if (isToday && lastCarry.date === today && lastCarry.count > 0) {
     notice.style.display = 'block';
-    notice.textContent = `어제까지 끝내지 못한 업무 ${lastCarry.count}건이 오늘로 이월되었습니다. (주황색 표시)`;
+    notice.textContent = `못 끝낸 업무 ${lastCarry.count}건이 이월되었습니다.`;
   } else notice.style.display = 'none';
 
   const html = [];
-  if (!total && !moved.length) html.push(`<div class="empty">오늘 할 업무를 아래에 입력하세요.</div>`);
+  if (!total && !moved.length) html.push(`<div class="empty">오늘 할 일을 적어 보세요.</div>`);
   html.push(...active.map(taskHtml));
-  html.push(`<div class="addrow"><span class="plus">＋</span><input id="addInput" placeholder="업무 추가 후 Enter" maxlength="300"></div>`);
+  html.push(`<div class="addrow"><span class="plus">＋</span><input id="addInput" placeholder="할 일 입력 후 Enter" maxlength="300"></div>`);
   if (moved.length) {
-    html.push(`<div class="divider">다음 날로 이월된 항목</div>`);
+    html.push(`<div class="divider">다음 날로 넘어간 일</div>`);
     html.push(...moved.map(taskHtml));
   }
   if (done.length && !state.prefs.hideDone) {
-    html.push(`<div class="divider">완료 ${done.length}건</div>`);
+    html.push(`<div class="divider">완료 ${done.length}</div>`);
     html.push(...done.map(taskHtml));
   }
   const held = heldPool();
   if (held.length) {
     const open = !!state.prefs.showHeld;
-    html.push(`<div class="divider held-head" data-act2="toggleHeld">${open ? '▾' : '▸'} 보류함 ${held.length}건 <span style="color:#a5abb3">· 이월되지 않음, [다시 진행]으로 오늘 목록에 복귀</span></div>`);
+    html.push(`<div class="divider held-head" data-act2="toggleHeld">${open ? '▾' : '▸'} 보류함 ${held.length}</div>`);
     if (open) html.push(...held.map(taskHtml));
   }
   $('#list').innerHTML = html.join('');
@@ -348,13 +378,16 @@ function taskHtml(t) {
     t.carriedTo ? 'moved' : '', t.held ? 'held' : '', openTaskId === t.id ? 'open' : ''].join(' ');
   const title = editingId === t.id
     ? `<input class="title-edit" data-edit="${t.id}" value="${esc(t.title)}" maxlength="300">`
-    : `<span class="title" data-act="editTitle" title="클릭하여 수정">${esc(t.title)}</span>`;
+    : `<div class="title" data-act="editTitle" title="클릭하여 수정">${esc(t.title)}</div>`;
+  const meta = badgesFor(t);
+  const check = t.held
+    ? '<span class="holdmark" title="보류 중">❚❚</span>'
+    : `<input type="checkbox" class="chk" data-act="check" ${t.done ? 'checked' : ''} ${t.carriedTo ? 'disabled title="다음 날로 이월된 항목입니다"' : ''}>`;
   return `<div class="${cls}" data-id="${t.id}">
     <div class="row">
       <span class="handle ${isActive(t) ? '' : 'off'}" title="끌어서 순서 변경">⋮⋮</span>
-      ${t.held ? '<span style="width:18px;flex:none;text-align:center;color:#a5abb3">⏸</span>' : `<input type="checkbox" data-act="check" ${t.done ? 'checked' : ''} ${t.carriedTo ? 'disabled title="다음 날로 이월된 항목입니다"' : ''}>`}
-      ${title}
-      <span class="badges">${badgesFor(t)}</span>
+      ${check}
+      <div class="body">${title}${meta ? `<div class="meta">${meta}</div>` : ''}</div>
       <span class="rtools">
         ${t.held ? `<button class="icon resume" data-act="resume" title="오늘 목록으로 복귀">다시 진행</button>` : ''}
         ${isActive(t) ? `<button class="icon" data-act="hold" title="보류: 목록에서 빼고 이월하지 않음">보류</button>` : ''}
@@ -363,10 +396,10 @@ function taskHtml(t) {
       </span>
     </div>
     <div class="detail">
-      <label>마감일<input type="date" data-field="due" value="${t.due || ''}"></label>
-      ${t.due ? `<button class="icon" data-act="clearDue" style="align-self:flex-end">마감일 지우기</button>` : ''}
-      <span class="meta">최초 등록 ${fmtShort(t.origin)}${t.done && t.doneAt ? ` · 완료 ${new Date(t.doneAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}</span>
-      <div class="memo-wrap"><label>메모<textarea data-field="memo" placeholder="근거 문서번호, 담당자, 진행 메모 등">${esc(t.memo || '')}</textarea></label></div>
+      <div class="drow">마감일 <input type="date" data-field="due" value="${t.due || ''}">
+        ${t.due ? `<button class="link" data-act="clearDue">지우기</button>` : ''}
+        <span class="spacer"></span><span>등록 ${fmtShort(t.origin)}${t.done && t.doneAt ? ` · 완료 ${new Date(t.doneAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}` : ''}</span></div>
+      <textarea data-field="memo" placeholder="메모 (근거 문서번호, 담당자 등)">${esc(t.memo || '')}</textarea>
     </div>
   </div>`;
 }
@@ -553,6 +586,26 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Home') { e.preventDefault(); setView(today); }
 });
 
+const THEMES = [['yellow', '#FFF5A5', '노랑'], ['pink', '#FFDDE6', '분홍'], ['mint', '#D9F5E3', '민트'], ['blue', '#DCEEFF', '하늘'], ['white', '#FBFBF8', '흰색']];
+function renderSwatches() {
+  const cur = state.prefs.theme || 'yellow';
+  $('#colors').innerHTML = THEMES.map(([k, c, n]) => `<button class="sw ${k === cur ? 'on' : ''}" data-theme="${k}" title="${n}" style="background:${c}"></button>`).join('');
+}
+$('#colors').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-theme]'); if (!b) return;
+  state.prefs.theme = b.dataset.theme; save(); render();
+});
+$('#dateTitle').onclick = () => { const p = $('#datePick'); try { p.showPicker(); } catch (_) { p.focus(); p.click(); } };
+async function refreshPin() { if (window.store) $('#pinBtn').classList.toggle('on', await window.store.isPinned()); }
+$('#pinBtn').onclick = async () => {
+  if (!window.store) return;
+  const on = await window.store.togglePin();
+  $('#pinBtn').classList.toggle('on', on);
+  toast(on ? '항상 위에 고정했습니다.' : '고정을 해제했습니다.');
+};
+$('#minBtn').onclick = () => window.store && window.store.minimize();
+$('#closeBtn').onclick = async () => { try { await flushSave(); } catch (_) {} if (window.store) window.store.close(); };
+
 let toastTimer = null;
 function toast(msg) {
   const el = $('#toast'); el.textContent = msg; el.classList.add('show');
@@ -580,8 +633,9 @@ window.addEventListener('beforeunload', () => { flushSave(); });
   lastCarry = { date: today, count: n };
   render();
   save();
-  try { $('#dataPath').textContent = '저장 위치: ' + await backend.path(); } catch (_) {}
-  if (!window.store) $('#openFolder').style.display = 'none';
+  try { $('#openFolder').title = '저장 위치: ' + await backend.path(); } catch (_) {}
+  if (!window.store) { $('#openFolder').style.display = 'none'; ['#pinBtn', '#minBtn', '#closeBtn'].forEach((q) => { $(q).style.display = 'none'; }); }
+  else refreshPin();
   setInterval(checkDateChange, 30000);
   window.addEventListener('focus', checkDateChange);
 })();
