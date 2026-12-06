@@ -8,7 +8,7 @@
 <style>
   :root {
     --bg: #f6f7f9; --panel: #ffffff; --line: #e3e6ea; --text: #1f2328; --sub: #6b7280;
-    --accent: #2f6fdf; --accent-soft: #e8f0fd;
+    --accent: #2f6fdf;
     --carry: #b45309; --carry-bg: #fff7e6; --carry-line: #f59e0b;
     --late: #c62828; --late-bg: #fdecec; --today: #d97706; --done: #9aa1a9;
   }
@@ -19,7 +19,7 @@
     background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.45;
   }
   button { font: inherit; cursor: pointer; }
-  input, textarea, select { font: inherit; color: inherit; }
+  input, textarea { font: inherit; color: inherit; }
 
   header {
     position: sticky; top: 0; z-index: 5; background: var(--panel);
@@ -31,8 +31,6 @@
   .navbtn { border: 1px solid var(--line); background: #fff; border-radius: 6px; width: 32px; height: 32px; font-size: 15px; }
   .navbtn:hover, .btn:hover { background: #f0f2f5; }
   .btn { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 12px; }
-  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .btn.primary:hover { background: #255ec4; }
   .spacer { flex: 1; }
   .datepick { border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
 
@@ -43,22 +41,14 @@
     border: 1px solid #fde3b0; border-radius: 6px; padding: 6px 10px; display: none; }
 
   main { max-width: 900px; margin: 0 auto; padding: 18px 24px 80px; }
+  .list { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 
-  .group { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; overflow: hidden; }
-  .ghead { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #fafbfc; border-bottom: 1px solid var(--line); }
-  .ghead .toggle { border: 0; background: none; width: 20px; color: var(--sub); padding: 0; }
-  .ghead .gname { font-weight: 700; font-size: 15px; cursor: pointer; }
-  .ghead .gcount { font-size: 12px; color: var(--sub); }
-  .ghead .gtools { margin-left: auto; display: flex; gap: 4px; opacity: 0; transition: opacity .15s; }
-  .ghead:hover .gtools { opacity: 1; }
-  .icon { border: 0; background: none; color: var(--sub); border-radius: 4px; padding: 2px 6px; font-size: 13px; }
-  .icon:hover { background: #eceef1; color: var(--text); }
-  .group.collapsed .gbody { display: none; }
-  .group.collapsed .ghead { border-bottom: 0; }
-
-  .task { border-bottom: 1px solid #f0f1f3; }
-  .row { display: flex; align-items: center; gap: 10px; padding: 8px 14px; min-height: 40px; }
+  .task { border-bottom: 1px solid #f0f1f3; position: relative; }
+  .row { display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 6px; min-height: 40px; }
   .row:hover { background: #fafbfc; }
+  .handle { width: 18px; flex: none; text-align: center; color: #c3c8cf; cursor: grab; user-select: none; font-size: 13px; letter-spacing: -2px; }
+  .row:hover .handle { color: #8a919b; }
+  .handle.off { visibility: hidden; }
   .row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); flex: none; cursor: pointer; }
   .title { flex: 1; cursor: text; word-break: break-all; }
   .title-edit { flex: 1; border: 1px solid var(--accent); border-radius: 4px; padding: 3px 6px; outline: none; }
@@ -67,11 +57,12 @@
   .b-carry { background: var(--carry-bg); color: var(--carry); border-color: #fcd9a0; font-weight: 700; }
   .b-late { background: var(--late-bg); color: var(--late); font-weight: 700; }
   .b-today { background: #fff4e0; color: var(--today); font-weight: 700; }
-  .b-due { background: #f1f3f5; color: var(--sub); }
-  .b-moved { background: #f1f3f5; color: var(--sub); }
+  .b-due, .b-moved { background: #f1f3f5; color: var(--sub); }
   .b-memo { color: var(--sub); }
   .rtools { display: flex; gap: 2px; opacity: 0; flex: none; }
   .row:hover .rtools, .task.open .rtools { opacity: 1; }
+  .icon { border: 0; background: none; color: var(--sub); border-radius: 4px; padding: 2px 6px; font-size: 13px; }
+  .icon:hover { background: #eceef1; color: var(--text); }
 
   .task.carried:not(.done) { background: var(--carry-bg); box-shadow: inset 4px 0 0 var(--carry-line); }
   .task.carried:not(.done) .row:hover { background: #fff1d6; }
@@ -81,23 +72,32 @@
   .task.done .badge { opacity: .6; }
   .task.moved .title { color: var(--done); }
   .task.moved input[type=checkbox] { cursor: not-allowed; }
+  .task.dragging { opacity: .4; }
+  .task.held .title { color: var(--sub); }
+  .held-head { cursor: pointer; user-select: none; border-top: 1px solid var(--line); }
+  .held-head:hover { color: var(--text); }
+  .icon.resume { color: var(--accent); font-weight: 700; }
+  .task.held .rtools { opacity: 1; }
+  .task.drop-before::before, .task.drop-after::after {
+    content: ''; position: absolute; left: 0; right: 0; height: 3px; background: var(--accent); z-index: 2;
+  }
+  .task.drop-before::before { top: -2px; }
+  .task.drop-after::after { bottom: -2px; }
+  .divider { padding: 6px 14px 4px 46px; font-size: 12px; color: var(--sub); background: #fafbfc; border-bottom: 1px solid #f0f1f3; }
 
-  .detail { display: none; padding: 4px 14px 12px 42px; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
+  .detail { display: none; padding: 4px 14px 12px 64px; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
   .task.open .detail { display: flex; }
   .detail label { font-size: 12px; color: var(--sub); display: flex; flex-direction: column; gap: 3px; }
-  .detail select, .detail input[type=date] { border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; background: #fff; }
+  .detail input[type=date] { border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; background: #fff; }
   .detail textarea { width: 100%; min-height: 64px; resize: vertical; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
   .detail .memo-wrap { flex-basis: 100%; }
   .detail .meta { font-size: 12px; color: var(--sub); align-self: flex-end; }
 
-  .addrow { display: flex; align-items: center; gap: 10px; padding: 6px 14px 8px; }
-  .addrow .plus { width: 18px; text-align: center; color: var(--sub); flex: none; }
+  .addrow { display: flex; align-items: center; gap: 8px; padding: 6px 14px 8px 6px; }
+  .addrow .plus { width: 44px; text-align: center; color: var(--sub); flex: none; }
   .addrow input { flex: 1; border: 0; outline: none; padding: 6px 0; background: transparent; }
   .addrow input::placeholder { color: #a5abb3; }
-  .empty { padding: 10px 14px 2px 42px; color: #a5abb3; font-size: 13px; }
-
-  .addgroup { width: 100%; border: 1px dashed #c9ced5; background: transparent; color: var(--sub); border-radius: 10px; padding: 10px; }
-  .addgroup:hover { background: #fff; color: var(--text); }
+  .empty { padding: 14px 14px 4px 46px; color: #a5abb3; font-size: 13px; }
 
   footer {
     position: fixed; bottom: 0; left: 0; right: 0; background: var(--panel); border-top: 1px solid var(--line);
@@ -118,17 +118,16 @@
     <button class="navbtn" id="nextDay" title="다음 날 (Alt+→)">▶</button>
     <button class="btn" id="goToday">오늘</button>
     <input type="date" class="datepick" id="datePick" title="날짜 선택">
-    <div class="spacer"></div>
-    <button class="btn" id="expandAll" title="모든 그룹 펼치기/접기">그룹 펼침/접기</button>
   </div>
   <div class="progress"><span id="progText"></span><div class="bar"><i id="progBar"></i></div></div>
   <div class="notice" id="notice"></div>
 </header>
 
-<main id="list"></main>
+<main><div class="list" id="list"></div></main>
 
 <footer>
   <label><input type="checkbox" id="hideDone"> 완료 항목 숨기기</label>
+  <span>⋮⋮ 끌어서 순서 변경 · 업무 선택 후 Alt+↑/↓</span>
   <span class="spacer"></span>
   <span class="path" id="dataPath"></span>
   <button class="btn" id="openFolder" style="padding:2px 10px">데이터 폴더</button>
@@ -138,16 +137,17 @@
 <script>
 'use strict';
 /* =========================================================
-   데이터 구조
-   groups: [{ id, name, collapsed }]
-   days:   { 'YYYY-MM-DD': { tasks: [Task] } }
-   Task:   { id, groupId, title, memo, due, done, doneAt,
-             createdAt, origin(최초 등록일), carriedTo(이월된 날짜|null) }
+   데이터 구조 (v2: 그룹 없음, 단일 목록)
+   days: { 'YYYY-MM-DD': { tasks: [Task] } }
+   Task: { id, title, memo, due, done, doneAt, createdAt,
+           order(목록 순서), origin(최초 등록일), carriedTo(이월된 날짜|null),
+           held(보류한 날짜|null), resumedTo(보류 해제 후 옮겨간 날짜|null) }
+   - 보류: 오늘 목록·이월 대상에서 빠지고 날짜와 무관한 '보류함'에 모인다.
    규칙
    - 매일 빈 목록에서 시작한다.
-   - '오늘'을 열면 이전 날짜의 미완료 업무를 오늘로 이월(복사)하고,
+   - '오늘'을 열면 이전 날짜의 미완료 업무를 오늘 목록 맨 위로 이월(복사)하고,
      원래 날짜의 항목에는 carriedTo를 기록한다.
-   - 이월된 업무는 origin < 해당일 이므로 강조 표시된다.
+   - 미완료 업무는 order 순(드래그로 자유 배치), 완료 업무는 아래쪽에 완료 순.
    ========================================================= */
 const $ = (s) => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -175,24 +175,30 @@ let today = keyOf(new Date());
 let view = today;
 let openTaskId = null;
 let editingId = null;
+let selectedId = null;
 let lastCarry = { date: null, count: 0 };
 
-function defaultState() {
-  return { version: 1, groups: [{ id: uid(), name: '일반', collapsed: false }], days: {}, prefs: { hideDone: false } };
-}
+const defaultState = () => ({ version: 2, days: {}, prefs: { hideDone: false } });
 
 function normalize(s) {
   if (!s || typeof s !== 'object') return defaultState();
-  s.version = 1;
-  s.groups = Array.isArray(s.groups) && s.groups.length ? s.groups : defaultState().groups;
   s.days = s.days && typeof s.days === 'object' ? s.days : {};
   s.prefs = s.prefs || { hideDone: false };
-  const gids = new Set(s.groups.map((g) => g.id));
+  // v1(그룹 구조) → v2(단일 목록): 그룹 순서 → 기존 정렬 순으로 한 줄로 합침
+  const gIndex = new Map((Array.isArray(s.groups) ? s.groups : []).map((g, i) => [g.id, i]));
   for (const k of Object.keys(s.days)) {
     const day = s.days[k];
     day.tasks = Array.isArray(day.tasks) ? day.tasks : [];
-    for (const t of day.tasks) if (!gids.has(t.groupId)) t.groupId = s.groups[0].id;
+    if (day.tasks.some((t) => typeof t.order !== 'number')) {
+      day.tasks.sort((a, b) =>
+        (gIndex.get(a.groupId) ?? 0) - (gIndex.get(b.groupId) ?? 0) ||
+        String(a.origin).localeCompare(String(b.origin)) || (a.createdAt || 0) - (b.createdAt || 0));
+      day.tasks.forEach((t, i) => { t.order = i; });
+    }
+    for (const t of day.tasks) delete t.groupId;
   }
+  delete s.groups;
+  s.version = 2;
   return s;
 }
 
@@ -211,47 +217,77 @@ function dayOf(k, create) {
   return state.days[k] || { tasks: [] };
 }
 
+const isActive = (t) => !t.done && !t.carriedTo && !t.held;           // 드래그 가능한 미완료 항목
+function activeSorted(day) { return day.tasks.filter(isActive).sort((a, b) => a.order - b.order); }
+function reindex(list) { list.forEach((t, i) => { t.order = i; }); }
+
 /* ---------- 미완료 업무 이월 ---------- */
 function carryOver() {
   const pending = [];
   for (const k of Object.keys(state.days).sort()) {
     if (k >= today) continue;
-    for (const t of state.days[k].tasks) if (!t.done && !t.carriedTo) pending.push(t);
+    const src = state.days[k].tasks.filter(isActive).sort((a, b) => a.order - b.order);
+    pending.push(...src);
   }
   if (!pending.length) return 0;
   const target = dayOf(today, true);
-  for (const t of pending) {
-    target.tasks.push({
-      id: uid(), groupId: t.groupId, title: t.title, memo: t.memo || '', due: t.due || '',
-      done: false, doneAt: null, createdAt: Date.now(), origin: t.origin || today, carriedTo: null,
-    });
-    t.carriedTo = today;
-  }
+  const existing = activeSorted(target);
+  // 오래 밀린 것이 위로 (같은 날짜 안에서는 기존 순서 유지)
+  pending.sort((a, b) => String(a.origin || '').localeCompare(String(b.origin || '')));
+  const carried = pending.map((t) => ({
+    id: uid(), title: t.title, memo: t.memo || '', due: t.due || '',
+    done: false, doneAt: null, createdAt: Date.now(), order: 0, origin: t.origin || today, carriedTo: null,
+  }));
+  for (const t of pending) t.carriedTo = today;
+  target.tasks.push(...carried);
+  reindex([...carried, ...existing]);
   save();
   return pending.length;
 }
 
+/* ---------- 보류함 ---------- */
+function heldPool() {
+  const out = [];
+  for (const k of Object.keys(state.days)) for (const t of state.days[k].tasks) if (t.held && !t.resumedTo) out.push(t);
+  return out.sort((a, b) => String(a.held).localeCompare(String(b.held)) || (a.order - b.order));
+}
+function findAny(id) {
+  for (const k of Object.keys(state.days)) { const t = state.days[k].tasks.find((x) => x.id === id); if (t) return { t, day: state.days[k] }; }
+  return { t: null, day: null };
+}
+function holdTask(t) {
+  t.held = today; openTaskId = null;
+  reindex(activeSorted(dayOf(view, false)));
+  save(); render(); toast(`'${t.title}' 보류함으로 옮겼습니다.`);
+}
+function resumeTask(t) {
+  const day = dayOf(today, true);
+  day.tasks.push({ id: uid(), title: t.title, memo: t.memo || '', due: t.due || '', done: false, doneAt: null,
+    createdAt: Date.now(), order: activeSorted(day).length, origin: t.origin || today, carriedTo: null, held: null });
+  t.resumedTo = today;
+  save();
+  if (view !== today) setView(today); else render();
+  toast(`'${t.title}' 오늘 목록으로 돌아왔습니다.`);
+}
+
 /* ---------- 렌더링 ---------- */
-function taskSort(a, b) {
-  if (a.done !== b.done) return a.done ? 1 : -1;
-  if (a.done) return (a.doneAt || 0) - (b.doneAt || 0);
-  const ca = a.origin < view && !a.carriedTo, cb = b.origin < view && !b.carriedTo;
-  if (ca !== cb) return ca ? -1 : 1;
-  if (ca && a.origin !== b.origin) return a.origin < b.origin ? -1 : 1; // 오래 밀린 것 먼저
-  return (a.createdAt || 0) - (b.createdAt || 0);
+function orderedTasks(day) {
+  const active = activeSorted(day);
+  const moved = day.tasks.filter((t) => t.carriedTo && !t.done && !t.held).sort((a, b) => a.order - b.order);
+  const done = day.tasks.filter((t) => t.done).sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
+  return { active, moved, done };
 }
 
 function badgesFor(t) {
   const out = [];
+  if (t.held) out.push(`<span class="badge b-moved">보류 ${fmtShort(t.held)}~</span>`);
   if (t.carriedTo) out.push(`<span class="badge b-moved">→ ${fmtShort(t.carriedTo)} 이월됨</span>`);
-  const carried = t.origin && t.origin < view;
-  if (carried && !t.carriedTo) {
-    const n = diffDays(t.origin, view);
-    out.push(`<span class="badge b-carry" title="최초 등록: ${fmtLong(t.origin)}">이월 ${n}일째</span>`);
+  if (t.origin && t.origin < view && !t.carriedTo && !t.held) {
+    out.push(`<span class="badge b-carry" title="최초 등록: ${fmtLong(t.origin)}">이월 ${diffDays(t.origin, view)}일째</span>`);
   }
   if (t.due) {
     const d = diffDays(view, t.due);
-    if (t.done || t.carriedTo) out.push(`<span class="badge b-due">마감 ${fmtShort(t.due)}</span>`);
+    if (t.done || t.carriedTo || t.held) out.push(`<span class="badge b-due">마감 ${fmtShort(t.due)}</span>`);
     else if (d < 0) out.push(`<span class="badge b-late">지연 ${-d}일 (${fmtShort(t.due)})</span>`);
     else if (d === 0) out.push(`<span class="badge b-today">오늘 마감</span>`);
     else out.push(`<span class="badge b-due">마감 ${fmtShort(t.due)} · D-${d}</span>`);
@@ -268,10 +304,10 @@ function render() {
   $('#goToday').disabled = isToday;
   $('#hideDone').checked = !!state.prefs.hideDone;
 
-  const active = day.tasks.filter((t) => !t.carriedTo);
-  const doneN = active.filter((t) => t.done).length;
-  $('#progText').textContent = active.length ? `완료 ${doneN} / ${active.length}` : '등록된 업무 없음';
-  $('#progBar').style.width = active.length ? `${Math.round((doneN / active.length) * 100)}%` : '0';
+  const { active, moved, done } = orderedTasks(day);
+  const total = active.length + done.length;
+  $('#progText').textContent = total ? `완료 ${done.length} / ${total}` : '등록된 업무 없음';
+  $('#progBar').style.width = total ? `${Math.round((done.length / total) * 100)}%` : '0';
 
   const notice = $('#notice');
   if (isToday && lastCarry.date === today && lastCarry.count > 0) {
@@ -280,33 +316,23 @@ function render() {
   } else notice.style.display = 'none';
 
   const html = [];
-  for (const g of state.groups) {
-    let tasks = day.tasks.filter((t) => t.groupId === g.id).sort(taskSort);
-    const total = tasks.filter((t) => !t.carriedTo).length;
-    const dn = tasks.filter((t) => t.done && !t.carriedTo).length;
-    const carriedN = tasks.filter((t) => !t.done && !t.carriedTo && t.origin < view).length;
-    if (state.prefs.hideDone) tasks = tasks.filter((t) => !t.done);
-    html.push(`<section class="group ${g.collapsed ? 'collapsed' : ''}" data-gid="${g.id}">
-      <div class="ghead">
-        <button class="toggle" data-act="toggleGroup">${g.collapsed ? '▸' : '▾'}</button>
-        <span class="gname" data-act="toggleGroup">${esc(g.name)}</span>
-        <span class="gcount">${total ? `${dn}/${total}` : ''}${carriedN ? ` · <b style="color:var(--carry)">이월 ${carriedN}</b>` : ''}</span>
-        <span class="gtools">
-          <button class="icon" data-act="moveGroup" data-dir="-1" title="위로">↑</button>
-          <button class="icon" data-act="moveGroup" data-dir="1" title="아래로">↓</button>
-          <button class="icon" data-act="renameGroup" title="이름 변경">이름변경</button>
-          <button class="icon" data-act="deleteGroup" title="그룹 삭제">삭제</button>
-        </span>
-      </div>
-      <div class="gbody">
-        ${tasks.length ? '' : `<div class="empty">${total ? '모든 업무 완료 ✓' : '업무 없음'}</div>`}
-        ${tasks.map(taskHtml).join('')}
-        <div class="addrow"><span class="plus">＋</span>
-          <input data-add="${g.id}" placeholder="업무 추가 후 Enter" maxlength="300"></div>
-      </div>
-    </section>`);
+  if (!total && !moved.length) html.push(`<div class="empty">오늘 할 업무를 아래에 입력하세요.</div>`);
+  html.push(...active.map(taskHtml));
+  html.push(`<div class="addrow"><span class="plus">＋</span><input id="addInput" placeholder="업무 추가 후 Enter" maxlength="300"></div>`);
+  if (moved.length) {
+    html.push(`<div class="divider">다음 날로 이월된 항목</div>`);
+    html.push(...moved.map(taskHtml));
   }
-  html.push(`<button class="addgroup" data-act="addGroup">＋ 그룹 추가</button>`);
+  if (done.length && !state.prefs.hideDone) {
+    html.push(`<div class="divider">완료 ${done.length}건</div>`);
+    html.push(...done.map(taskHtml));
+  }
+  const held = heldPool();
+  if (held.length) {
+    const open = !!state.prefs.showHeld;
+    html.push(`<div class="divider held-head" data-act2="toggleHeld">${open ? '▾' : '▸'} 보류함 ${held.length}건 <span style="color:#a5abb3">· 이월되지 않음, [다시 진행]으로 오늘 목록에 복귀</span></div>`);
+    if (open) html.push(...held.map(taskHtml));
+  }
   $('#list').innerHTML = html.join('');
 
   if (editingId) {
@@ -316,26 +342,27 @@ function render() {
 }
 
 function taskHtml(t) {
-  const carried = t.origin < view && !t.carriedTo;
-  const overdue = t.due && !t.done && !t.carriedTo && t.due < view;
+  const carried = t.origin < view && !t.carriedTo && !t.held;
+  const overdue = t.due && !t.done && !t.carriedTo && !t.held && t.due < view;
   const cls = ['task', t.done ? 'done' : '', carried ? 'carried' : '', overdue ? 'overdue' : '',
-    t.carriedTo ? 'moved' : '', openTaskId === t.id ? 'open' : ''].join(' ');
-  const groupOpts = state.groups.map((g) => `<option value="${g.id}" ${g.id === t.groupId ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
+    t.carriedTo ? 'moved' : '', t.held ? 'held' : '', openTaskId === t.id ? 'open' : ''].join(' ');
   const title = editingId === t.id
     ? `<input class="title-edit" data-edit="${t.id}" value="${esc(t.title)}" maxlength="300">`
     : `<span class="title" data-act="editTitle" title="클릭하여 수정">${esc(t.title)}</span>`;
   return `<div class="${cls}" data-id="${t.id}">
     <div class="row">
-      <input type="checkbox" data-act="check" ${t.done ? 'checked' : ''} ${t.carriedTo ? 'disabled title="다음 날로 이월된 항목입니다"' : ''}>
+      <span class="handle ${isActive(t) ? '' : 'off'}" title="끌어서 순서 변경">⋮⋮</span>
+      ${t.held ? '<span style="width:18px;flex:none;text-align:center;color:#a5abb3">⏸</span>' : `<input type="checkbox" data-act="check" ${t.done ? 'checked' : ''} ${t.carriedTo ? 'disabled title="다음 날로 이월된 항목입니다"' : ''}>`}
       ${title}
       <span class="badges">${badgesFor(t)}</span>
       <span class="rtools">
+        ${t.held ? `<button class="icon resume" data-act="resume" title="오늘 목록으로 복귀">다시 진행</button>` : ''}
+        ${isActive(t) ? `<button class="icon" data-act="hold" title="보류: 목록에서 빼고 이월하지 않음">보류</button>` : ''}
         <button class="icon" data-act="detail" title="마감일·메모">${openTaskId === t.id ? '닫기' : '상세'}</button>
         <button class="icon" data-act="deleteTask" title="삭제">✕</button>
       </span>
     </div>
     <div class="detail">
-      <label>그룹<select data-field="groupId">${groupOpts}</select></label>
       <label>마감일<input type="date" data-field="due" value="${t.due || ''}"></label>
       ${t.due ? `<button class="icon" data-act="clearDue" style="align-self:flex-end">마감일 지우기</button>` : ''}
       <span class="meta">최초 등록 ${fmtShort(t.origin)}${t.done && t.doneAt ? ` · 완료 ${new Date(t.doneAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}</span>
@@ -345,23 +372,45 @@ function taskHtml(t) {
 }
 
 /* ---------- 조작 ---------- */
-function findTask(id) { return dayOf(view, false).tasks.find((t) => t.id === id); }
+function findTask(id) { return dayOf(view, false).tasks.find((t) => t.id === id) || findAny(id).t; }
 
-function addTask(groupId, title) {
+function addTask(title) {
   title = title.trim();
   if (!title) return;
-  dayOf(view, true).tasks.push({
-    id: uid(), groupId, title, memo: '', due: '', done: false, doneAt: null,
-    createdAt: Date.now(), origin: view, carriedTo: null,
-  });
+  const day = dayOf(view, true);
+  const active = activeSorted(day);
+  const t = { id: uid(), title, memo: '', due: '', done: false, doneAt: null,
+    createdAt: Date.now(), order: active.length, origin: view, carriedTo: null };
+  day.tasks.push(t);
+  selectedId = t.id;
   save(); render();
-  const inp = document.querySelector(`input[data-add="${groupId}"]`);
-  if (inp) inp.focus();
+  $('#addInput').focus();
+}
+
+// 미완료 목록에서 id 항목을 targetId 앞/뒤로 이동
+function moveTask(id, targetId, after) {
+  const list = activeSorted(dayOf(view, false));
+  const from = list.findIndex((t) => t.id === id);
+  if (from < 0) return;
+  const [item] = list.splice(from, 1);
+  let to = list.findIndex((t) => t.id === targetId);
+  if (to < 0) to = list.length; else if (after) to += 1;
+  list.splice(to, 0, item);
+  reindex(list);
+  save(); render();
+}
+
+function moveBy(id, delta) {
+  const list = activeSorted(dayOf(view, false));
+  const i = list.findIndex((t) => t.id === id), j = i + delta;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  reindex(list); save(); render();
 }
 
 function setView(k) {
-  view = k; openTaskId = null; editingId = null;
-  if (k === today) { const n = carryOver(); if (n) { lastCarry = { date: today, count: (lastCarry.date === today ? lastCarry.count : 0) + n }; } }
+  view = k; openTaskId = null; editingId = null; selectedId = null;
+  if (k === today) { const n = carryOver(); if (n) lastCarry = { date: today, count: (lastCarry.date === today ? lastCarry.count : 0) + n }; }
   render();
 }
 
@@ -373,74 +422,95 @@ function commitTitle(id, value) {
 }
 
 $('#list').addEventListener('click', (e) => {
+  if (e.target.closest('[data-act2="toggleHeld"]')) { state.prefs.showHeld = !state.prefs.showHeld; save(); render(); return; }
+  const taskEl = e.target.closest('.task');
+  if (taskEl) selectedId = taskEl.dataset.id;
   const el = e.target.closest('[data-act]');
   if (!el) return;
-  const act = el.dataset.act;
-  const taskEl = el.closest('.task');
-  const groupEl = el.closest('.group');
   const t = taskEl ? findTask(taskEl.dataset.id) : null;
-  const g = groupEl ? state.groups.find((x) => x.id === groupEl.dataset.gid) : null;
-
-  switch (act) {
+  if (!t) return;
+  switch (el.dataset.act) {
     case 'check':
-      if (!t || t.carriedTo) return;
+      if (t.carriedTo || t.held) return;
       t.done = el.checked; t.doneAt = t.done ? Date.now() : null;
+      if (!t.done) t.order = activeSorted(dayOf(view, false)).length; // 완료 해제 시 미완료 맨 아래로
       save(); render(); break;
     case 'editTitle':
-      if (!t || t.carriedTo) return;
+      if (t.carriedTo) return;
       editingId = t.id; render(); break;
     case 'detail':
       openTaskId = openTaskId === t.id ? null : t.id; render(); break;
+    case 'hold': holdTask(t); break;
+    case 'resume': resumeTask(t); break;
     case 'clearDue':
       t.due = ''; save(); render(); break;
-    case 'deleteTask':
+    case 'deleteTask': {
       if (!confirm(`'${t.title}' 업무를 삭제할까요?`)) return;
-      { const day = dayOf(view, false); day.tasks = day.tasks.filter((x) => x.id !== t.id); }
+      const { day } = findAny(t.id); day.tasks = day.tasks.filter((x) => x.id !== t.id);
       save(); render(); break;
-    case 'toggleGroup':
-      g.collapsed = !g.collapsed; save(); render(); break;
-    case 'moveGroup': {
-      const i = state.groups.indexOf(g), j = i + Number(el.dataset.dir);
-      if (j < 0 || j >= state.groups.length) return;
-      [state.groups[i], state.groups[j]] = [state.groups[j], state.groups[i]];
-      save(); render(); break;
-    }
-    case 'renameGroup': {
-      const name = prompt('그룹 이름', g.name);
-      if (name && name.trim()) { g.name = name.trim(); save(); render(); }
-      break;
-    }
-    case 'deleteGroup': {
-      if (state.groups.length === 1) { toast('그룹은 최소 1개가 있어야 합니다.'); return; }
-      const used = Object.values(state.days).reduce((n, d) => n + d.tasks.filter((x) => x.groupId === g.id).length, 0);
-      const fallback = state.groups.find((x) => x.id !== g.id);
-      const msg = used
-        ? `'${g.name}' 그룹을 삭제할까요?\n이 그룹의 업무 ${used}건(과거 기록 포함)은 '${fallback.name}' 그룹으로 옮겨집니다.`
-        : `'${g.name}' 그룹을 삭제할까요?`;
-      if (!confirm(msg)) return;
-      for (const d of Object.values(state.days)) for (const x of d.tasks) if (x.groupId === g.id) x.groupId = fallback.id;
-      state.groups = state.groups.filter((x) => x.id !== g.id);
-      save(); render(); break;
-    }
-    case 'addGroup': {
-      const name = prompt('새 그룹 이름 (예: AX바우처, 공급기업 Pool, R&D)');
-      if (name && name.trim()) {
-        const ng = { id: uid(), name: name.trim(), collapsed: false };
-        state.groups.push(ng); save(); render();
-        const inp = document.querySelector(`input[data-add="${ng.id}"]`);
-        if (inp) inp.focus();
-      }
-      break;
     }
   }
 });
 
+/* ---------- 드래그 앤 드롭 (⋮⋮ 손잡이로만 시작) ---------- */
+let dragId = null;
+$('#list').addEventListener('mousedown', (e) => {
+  const h = e.target.closest('.handle');
+  if (!h || h.classList.contains('off')) return;
+  h.closest('.task').setAttribute('draggable', 'true');
+});
+document.addEventListener('mouseup', () => {
+  if (!dragId) document.querySelectorAll('.task[draggable]').forEach((el) => el.removeAttribute('draggable'));
+});
+$('#list').addEventListener('dragstart', (e) => {
+  const el = e.target.closest('.task');
+  if (!el) return;
+  dragId = el.dataset.id;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', dragId);
+  requestAnimationFrame(() => el.classList.add('dragging'));
+});
+function clearDropMarks() { document.querySelectorAll('.drop-before,.drop-after').forEach((el) => el.classList.remove('drop-before', 'drop-after')); }
+function dropTargetOf(e) {
+  const el = e.target.closest('.task');
+  if (!el || el.dataset.id === dragId) return null;
+  const t = findTask(el.dataset.id);
+  if (!t || !isActive(t)) return null;
+  const r = el.getBoundingClientRect();
+  return { el, after: e.clientY > r.top + r.height / 2 };
+}
+$('#list').addEventListener('dragover', (e) => {
+  if (!dragId) return;
+  e.preventDefault();
+  clearDropMarks();
+  const tgt = dropTargetOf(e);
+  if (tgt) tgt.el.classList.add(tgt.after ? 'drop-after' : 'drop-before');
+  else if (e.target.closest('.addrow')) {
+    const list = activeSorted(dayOf(view, false));
+    const last = list[list.length - 1];
+    if (last && last.id !== dragId) document.querySelector(`.task[data-id="${last.id}"]`).classList.add('drop-after');
+  }
+});
+$('#list').addEventListener('drop', (e) => {
+  if (!dragId) return;
+  e.preventDefault();
+  const tgt = dropTargetOf(e);
+  const id = dragId;
+  dragId = null; clearDropMarks();
+  if (tgt) moveTask(id, tgt.el.dataset.id, tgt.after);
+  else if (e.target.closest('.addrow')) moveTask(id, null, true);
+  else render();
+});
+$('#list').addEventListener('dragend', () => { dragId = null; clearDropMarks(); render(); });
+
 // 한글 입력(IME) 조합 중 Enter는 무시해야 중복 입력이 생기지 않는다.
 $('#list').addEventListener('keydown', (e) => {
   if (e.isComposing || e.keyCode === 229) return;
-  const add = e.target.dataset.add;
-  if (add && e.key === 'Enter') { addTask(add, e.target.value); return; }
-  if (add && e.key === 'Escape') { e.target.value = ''; e.target.blur(); return; }
+  if (e.target.id === 'addInput') {
+    if (e.key === 'Enter') addTask(e.target.value);
+    if (e.key === 'Escape') { e.target.value = ''; e.target.blur(); }
+    return;
+  }
   const edit = e.target.dataset.edit;
   if (edit && e.key === 'Enter') commitTitle(edit, e.target.value);
   if (edit && e.key === 'Escape') { editingId = null; render(); }
@@ -469,14 +539,15 @@ $('#nextDay').onclick = () => setView(addDays(view, 1));
 $('#goToday').onclick = () => setView(today);
 $('#datePick').onchange = (e) => { if (e.target.value) setView(e.target.value); };
 $('#hideDone').onchange = (e) => { state.prefs.hideDone = e.target.checked; save(); render(); };
-$('#expandAll').onclick = () => {
-  const anyOpen = state.groups.some((g) => !g.collapsed);
-  state.groups.forEach((g) => { g.collapsed = anyOpen; });
-  save(); render();
-};
 $('#openFolder').onclick = () => backend.openFolder();
 document.addEventListener('keydown', (e) => {
   if (!e.altKey) return;
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && selectedId) {
+    e.preventDefault(); moveBy(selectedId, e.key === 'ArrowUp' ? -1 : 1);
+    const el = document.querySelector(`.task[data-id="${selectedId}"]`);
+    if (el) el.scrollIntoView({ block: 'nearest' });
+    return;
+  }
   if (e.key === 'ArrowLeft') { e.preventDefault(); setView(addDays(view, -1)); }
   if (e.key === 'ArrowRight') { e.preventDefault(); setView(addDays(view, 1)); }
   if (e.key === 'Home') { e.preventDefault(); setView(today); }
@@ -508,6 +579,7 @@ window.addEventListener('beforeunload', () => { flushSave(); });
   const n = carryOver();
   lastCarry = { date: today, count: n };
   render();
+  save();
   try { $('#dataPath').textContent = '저장 위치: ' + await backend.path(); } catch (_) {}
   if (!window.store) $('#openFolder').style.display = 'none';
   setInterval(checkDateChange, 30000);
