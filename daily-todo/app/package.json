@@ -1,0 +1,8 @@
+{
+  "name": "daily-todo",
+  "productName": "업무 체크리스트",
+  "version": "1.0.0",
+  "description": "하루 단위 업무 To-do 체크리스트 (오프라인 전용)",
+  "main": "main.js",
+  "private": true
+}
