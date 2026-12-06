@@ -10,4 +10,7 @@ contextBridge.exposeInMainWorld('store', {
   close: () => ipcRenderer.invoke('win:close'),
   isPinned: () => ipcRenderer.invoke('win:isPinned'),
   togglePin: () => ipcRenderer.invoke('win:togglePin'),
+  getBounds: () => ipcRenderer.invoke('win:getBounds'),
+  setSize: (w, h) => ipcRenderer.invoke('win:setSize', w, h),
+  setBlur: (on) => ipcRenderer.invoke('win:setBlur', on),
 });

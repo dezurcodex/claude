@@ -6,32 +6,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>업무 체크리스트</title>
 <style>
-  /* ---- 포스트잇 테마 ---- */
-  body { --paper:#FFF5A5; --band:#F5E27A; --ink:#3b3520; --sub:#8b8058; --line:rgba(120,100,20,.16); --hover:rgba(120,100,20,.06); }
-  body[data-theme=pink] { --paper:#FFDDE6; --band:#F9C0CF; --ink:#4a2b34; --sub:#9a6b78; --line:rgba(140,60,80,.15); --hover:rgba(140,60,80,.06); }
-  body[data-theme=mint] { --paper:#D9F5E3; --band:#B5E6C6; --ink:#21402d; --sub:#5f8a6e; --line:rgba(40,110,70,.15); --hover:rgba(40,110,70,.06); }
-  body[data-theme=blue] { --paper:#DCEEFF; --band:#BBD9F6; --ink:#22384d; --sub:#5e7d99; --line:rgba(40,90,150,.15); --hover:rgba(40,90,150,.06); }
-  body[data-theme=white]{ --paper:#FBFBF8; --band:#EAEAE3; --ink:#2b2b2b; --sub:#86867c; --line:rgba(0,0,0,.09); --hover:rgba(0,0,0,.04); }
-  :root { --carry:#C76B00; --carry-bg:rgba(255,150,0,.13); --late:#C0392B; }
+  /* ---- 리퀴드 글래스 테마: 색·투명도는 JS(applyTheme)가 변수로 지정 ---- */
+  :root { --rgb: 255,255,255; --alpha: .9; --paper: #ffffff; --ink: #1d1d1f; --sub: rgba(0,0,0,.5);
+    --line: rgba(0,0,0,.08); --hover: rgba(0,0,0,.04); --edge: rgba(255,255,255,.7);
+    --carry: #C76B00; --carry-bg: rgba(255,150,0,.13); --late: #C0392B; }
 
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
+  html { background: transparent; }
+  html.browser { background: linear-gradient(135deg, #5b7fd6 0%, #b06ab3 45%, #f0a35e 100%); padding: 24px; }
+  html.browser body { height: calc(100% - 0px); }
   body {
     font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", system-ui, sans-serif;
-    background: var(--paper); color: var(--ink); font-size: 13.5px; line-height: 1.45;
-    display: flex; flex-direction: column; overflow: hidden; transition: background .2s;
+    color: var(--ink); font-size: 13.5px; line-height: 1.45;
+    display: flex; flex-direction: column; overflow: hidden; position: relative;
+    border-radius: 12px;
+    background:
+      linear-gradient(165deg, rgba(255,255,255,calc(var(--alpha) * .45)) 0%, rgba(255,255,255,0) 38%),
+      rgba(var(--rgb), var(--alpha));
+    box-shadow: inset 0 0 0 1px var(--edge), inset 0 1px 1px rgba(255,255,255,.6), inset 0 -1px 0 rgba(0,0,0,.05);
   }
+  html.browser body { box-shadow: inset 0 0 0 1px var(--edge), 0 20px 50px rgba(0,0,0,.25); max-width: 380px; margin: 0 auto; }
   button { font: inherit; cursor: pointer; color: inherit; }
   input, textarea { font: inherit; color: inherit; }
   .spacer { flex: 1; }
 
   /* 접착띠 = 창 이동 손잡이 */
-  .band { flex: none; height: 30px; background: var(--band); display: flex; align-items: center; padding-left: 12px;
+  .band { flex: none; height: 30px; background: var(--hover); display: flex; align-items: center; padding-left: 12px;
     -webkit-app-region: drag; user-select: none; }
   .appname { font-size: 12px; font-weight: 700; color: var(--sub); letter-spacing: .02em; }
   .wbtn { -webkit-app-region: no-drag; border: 0; background: none; width: 34px; height: 30px; color: var(--sub);
     display: flex; align-items: center; justify-content: center; }
-  .wbtn:hover { background: rgba(0,0,0,.07); color: var(--ink); }
+  .wbtn:hover { background: var(--hover); color: var(--ink); }
+  .wbtn.close { border-top-right-radius: 12px; }
   .wbtn.close:hover { background: #d9463b; color: #fff; }
   .wbtn.on { color: var(--ink); }
   .wbtn.on svg { fill: currentColor; }
@@ -79,7 +86,8 @@
   .m-late { color: var(--late); font-weight: 700; }
   .m-today { color: var(--carry); font-weight: 700; }
 
-  .rtools { position: absolute; right: 6px; top: 5px; display: none; gap: 1px; background: var(--paper);
+  .rtools { position: absolute; right: 6px; top: 5px; display: none; gap: 1px; background: rgba(var(--rgb), .85);
+    backdrop-filter: blur(14px);
     border-radius: 6px; box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(0,0,0,.08); padding: 2px; }
   .row:hover .rtools, .task.open .rtools, .task.held .rtools { display: flex; }
   .task.held .rtools { box-shadow: none; background: transparent; position: static; margin-left: 4px; }
@@ -122,10 +130,28 @@
   footer label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
   footer .chk { width: 13px; height: 13px; margin: 0; }
   footer .chk:checked::after { left: 3px; top: -1px; width: 3px; height: 7px; }
-  .colors { display: flex; gap: 5px; }
-  .sw { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.18); padding: 0; }
-  .sw.on { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--sub); }
-  .toast { position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper);
+  .sw { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); padding: 0; position: relative; }
+  .sw.on { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--ink); }
+  .sw.custom { background: conic-gradient(#f66, #fd5, #6d6, #5cf, #86f, #f6c, #f66); overflow: hidden; cursor: pointer; }
+  .sw.custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: 0; padding: 0; }
+
+  /* 꾸미기 패널 */
+  .pop { position: absolute; left: 10px; right: 10px; bottom: 42px; z-index: 20; display: none;
+    background: rgba(var(--rgb), .82); backdrop-filter: blur(24px) saturate(1.6);
+    border-radius: 14px; padding: 14px 16px; color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--edge), 0 10px 30px rgba(0,0,0,.18); }
+  .pop.show { display: block; }
+  .ptitle { font-size: 12px; font-weight: 700; color: var(--sub); margin: 0 0 8px; display: flex; justify-content: space-between; }
+  .ptitle + .swatches, .ptitle + input { margin-bottom: 14px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 9px; }
+  .pop input[type=range] { width: 100%; accent-color: var(--ink); margin: 0 0 14px; }
+  .prow { display: flex; align-items: center; gap: 7px; font-size: 12.5px; cursor: pointer; }
+  .prow small { color: var(--sub); }
+  .grip { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; z-index: 30;
+    background: linear-gradient(135deg, transparent 55%, var(--sub) 55%, var(--sub) 62%, transparent 62%, transparent 75%, var(--sub) 75%, var(--sub) 82%, transparent 82%);
+    opacity: .5; border-bottom-right-radius: 12px; }
+  .grip:hover { opacity: .9; }
+  .toast { position: absolute; bottom: 44px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper);
     padding: 6px 12px; border-radius: 6px; font-size: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90%; text-align: center; word-break: keep-all; }
   .toast.show { opacity: .92; }
 </style>
@@ -155,9 +181,17 @@
 <footer>
   <label title="완료 항목 숨기기"><input type="checkbox" class="chk" id="hideDone">완료 숨김</label>
   <span class="spacer"></span>
-  <span class="colors" id="colors"></span>
+  <button class="link" id="styleBtn">꾸미기</button>
   <button class="link" id="openFolder">데이터</button>
 </footer>
+<div class="pop" id="pop">
+  <div class="ptitle">배경 색</div>
+  <div class="swatches" id="swatches"></div>
+  <div class="ptitle"><span>투명도</span><span id="opVal"></span></div>
+  <input type="range" id="opRange" min="30" max="100" step="1">
+  <label class="prow" id="blurRow"><input type="checkbox" class="chk" id="blurChk"> 뒤 화면 흐리게 <small>(Windows 11 전용)</small></label>
+</div>
+<div class="grip" id="grip" title="크기 조절"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -330,8 +364,6 @@ function render() {
   const rel = isToday ? '오늘' : (view < today ? `${-diffDays(today, view)}일 전` : `${diffDays(today, view)}일 후`);
   $('#datePick').value = view;
   $('#goToday').style.display = isToday ? 'none' : '';
-  document.body.dataset.theme = state.prefs.theme || 'yellow';
-  renderSwatches();
   $('#hideDone').checked = !!state.prefs.hideDone;
 
   const { active, moved, done } = orderedTasks(day);
@@ -586,15 +618,90 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Home') { e.preventDefault(); setView(today); }
 });
 
-const THEMES = [['yellow', '#FFF5A5', '노랑'], ['pink', '#FFDDE6', '분홍'], ['mint', '#D9F5E3', '민트'], ['blue', '#DCEEFF', '하늘'], ['white', '#FBFBF8', '흰색']];
-function renderSwatches() {
-  const cur = state.prefs.theme || 'yellow';
-  $('#colors').innerHTML = THEMES.map(([k, c, n]) => `<button class="sw ${k === cur ? 'on' : ''}" data-theme="${k}" title="${n}" style="background:${c}"></button>`).join('');
+/* ---------- 꾸미기: 배경 색 · 투명도 · 흐림 ---------- */
+const PRESETS = [['#FFFFFF', '흰색'], ['#FFF5A5', '노랑'], ['#FFDDE6', '분홍'], ['#D9F5E3', '민트'],
+  ['#DCEEFF', '하늘'], ['#E8E1FF', '라벤더'], ['#E9EAEE', '회색'], ['#1F2026', '다크']];
+const OLD_THEMES = { yellow: '#FFF5A5', pink: '#FFDDE6', mint: '#D9F5E3', blue: '#DCEEFF', white: '#FFFFFF' };
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function applyTheme() {
+  const p = state.prefs;
+  const [r, g, b] = hexRgb(p.color);
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  const dark = lum < 0.55;
+  const v = document.documentElement.style;
+  v.setProperty('--rgb', `${r},${g},${b}`);
+  v.setProperty('--alpha', String(p.opacity));
+  v.setProperty('--paper', p.color);
+  v.setProperty('--ink', dark ? '#F4F4F6' : '#1D1D1F');
+  v.setProperty('--sub', dark ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.5)');
+  v.setProperty('--line', dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.08)');
+  v.setProperty('--hover', dark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.04)');
+  v.setProperty('--edge', dark ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.7)');
+  v.setProperty('--carry', dark ? '#F2A54A' : '#C76B00');
+  v.setProperty('--late', dark ? '#FF7A6E' : '#C0392B');
+  $('#opVal').textContent = `${Math.round((1 - p.opacity) * 100)}% 투명`;
+  $('#opRange').value = Math.round(p.opacity * 100);
+  $('#blurChk').checked = !!p.blur;
+  $('#swatches').innerHTML = PRESETS.map(([c, n]) =>
+    `<button class="sw ${c.toLowerCase() === p.color.toLowerCase() ? 'on' : ''}" data-color="${c}" title="${n}" style="background:${c}"></button>`).join('')
+    + `<label class="sw custom ${PRESETS.some(([c]) => c.toLowerCase() === p.color.toLowerCase()) ? '' : 'on'}" title="직접 고르기"><input type="color" id="colorPick" value="${p.color}"></label>`;
 }
-$('#colors').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-theme]'); if (!b) return;
-  state.prefs.theme = b.dataset.theme; save(); render();
+function initThemePrefs() {
+  const p = state.prefs;
+  if (!p.color) p.color = OLD_THEMES[p.theme] || '#FFFFFF';
+  delete p.theme;
+  if (typeof p.opacity !== 'number') p.opacity = 0.9;
+  p.opacity = Math.min(1, Math.max(0.3, p.opacity));
+}
+$('#styleBtn').onclick = (e) => { e.stopPropagation(); $('#pop').classList.toggle('show'); };
+document.addEventListener('mousedown', (e) => {
+  if (!e.target.closest('#pop') && !e.target.closest('#styleBtn')) $('#pop').classList.remove('show');
 });
+$('#swatches').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-color]'); if (!b) return;
+  state.prefs.color = b.dataset.color; applyTheme(); save();
+});
+$('#swatches').addEventListener('input', (e) => {
+  if (e.target.id !== 'colorPick') return;
+  state.prefs.color = e.target.value;
+  const v = document.documentElement.style; const [r, g, b] = hexRgb(e.target.value);
+  v.setProperty('--rgb', `${r},${g},${b}`); // 고르는 중엔 색만 미리보기
+});
+$('#swatches').addEventListener('change', (e) => { if (e.target.id === 'colorPick') { applyTheme(); save(); } });
+$('#opRange').addEventListener('input', (e) => {
+  state.prefs.opacity = Number(e.target.value) / 100;
+  document.documentElement.style.setProperty('--alpha', String(state.prefs.opacity));
+  $('#opVal').textContent = `${100 - Number(e.target.value)}% 투명`;
+  save();
+});
+$('#blurChk').addEventListener('change', async (e) => {
+  state.prefs.blur = e.target.checked; save();
+  if (window.store) {
+    const ok = await window.store.setBlur(state.prefs.blur);
+    if (state.prefs.blur && !ok) toast('이 PC에서는 흐림 효과를 지원하지 않습니다. (Windows 11 필요)');
+  }
+});
+
+/* ---------- 창 크기 조절 손잡이 ---------- */
+(() => {
+  const grip = $('#grip');
+  let start = null, pending = null;
+  grip.addEventListener('pointerdown', async (e) => {
+    if (!window.store) return;
+    grip.setPointerCapture(e.pointerId);
+    const b = await window.store.getBounds();
+    start = { x: e.screenX, y: e.screenY, w: b.width, h: b.height };
+  });
+  grip.addEventListener('pointermove', (e) => {
+    if (!start) return;
+    pending = [start.w + e.screenX - start.x, start.h + e.screenY - start.y];
+    requestAnimationFrame(() => { if (pending) { window.store.setSize(pending[0], pending[1]); pending = null; } });
+  });
+  const end = () => { start = null; };
+  grip.addEventListener('pointerup', end);
+  grip.addEventListener('pointercancel', end);
+})();
+
 $('#dateTitle').onclick = () => { const p = $('#datePick'); try { p.showPicker(); } catch (_) { p.focus(); p.click(); } };
 async function refreshPin() { if (window.store) $('#pinBtn').classList.toggle('on', await window.store.isPinned()); }
 $('#pinBtn').onclick = async () => {
@@ -629,12 +736,14 @@ window.addEventListener('beforeunload', () => { flushSave(); });
 (async function init() {
   try { state = normalize(await backend.load()); }
   catch (e) { state = defaultState(); }
+  initThemePrefs(); applyTheme();
   const n = carryOver();
   lastCarry = { date: today, count: n };
   render();
   save();
   try { $('#openFolder').title = '저장 위치: ' + await backend.path(); } catch (_) {}
-  if (!window.store) { $('#openFolder').style.display = 'none'; ['#pinBtn', '#minBtn', '#closeBtn'].forEach((q) => { $(q).style.display = 'none'; }); }
+  if (window.store && state.prefs.blur) window.store.setBlur(true);
+  if (!window.store) { document.documentElement.classList.add('browser'); $('#blurRow').style.display = 'none'; $('#grip').style.display = 'none'; $('#openFolder').style.display = 'none'; ['#pinBtn', '#minBtn', '#closeBtn'].forEach((q) => { $(q).style.display = 'none'; }); }
   else refreshPin();
   setInterval(checkDateChange, 30000);
   window.addEventListener('focus', checkDateChange);

@@ -99,9 +99,12 @@ function createWindow() {
     minWidth: 300,
     minHeight: 360,
     frame: false,
+    transparent: true,          // 배경 투명도(유리 효과)용
+    resizable: true,
+    hasShadow: true,
     alwaysOnTop: !!st.alwaysOnTop,
     title: '업무 체크리스트',
-    backgroundColor: '#FFF5A5',
+    backgroundColor: '#00000000',
     icon: path.join(__dirname, 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -151,6 +154,16 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('win:minimize', () => win.minimize());
     ipcMain.handle('win:close', () => win.close());
     ipcMain.handle('win:isPinned', () => win.isAlwaysOnTop());
+    ipcMain.handle('win:getBounds', () => win.getBounds());
+    ipcMain.handle('win:setSize', (_e, w, h) => {
+      const b = win.getBounds();
+      win.setBounds({ x: b.x, y: b.y, width: Math.max(300, Math.round(w)), height: Math.max(360, Math.round(h)) });
+    });
+    // 뒤 화면 흐림: Windows 11(22H2+)의 아크릴 효과. 미지원이면 false 반환
+    ipcMain.handle('win:setBlur', (_e, on) => {
+      if (process.platform !== 'win32' || typeof win.setBackgroundMaterial !== 'function') return false;
+      try { win.setBackgroundMaterial(on ? 'acrylic' : 'none'); return true; } catch (_) { return false; }
+    });
     ipcMain.handle('win:togglePin', () => { win.setAlwaysOnTop(!win.isAlwaysOnTop()); saveWinState(win); return win.isAlwaysOnTop(); });
   });
 
